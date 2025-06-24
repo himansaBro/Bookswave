@@ -93,7 +93,7 @@ public class PublisherController {
         Optional<Publisher> pt = publisherRepository.findById(pid);
         if (pt.isEmpty()) return ReqestDTO.ApiResponse.ERROR(HttpStatus.BAD_REQUEST,"PUBLISHER_NOT_FOUND");
         publisher.setImageUrl(pt.get().getImageUrl());
-        return EndpointService.PUTEntity(session, userService, publisherRepository, "CAN_UPDATE_MEMBER", publisher, pid);
+        return EndpointService.PUTEntity(session, userService, publisherRepository, "CAN_UPDATE_PUBLISHER", publisher, pid);
     }
 
     @Operation(summary = "Delete publisher", description = "Soft-deletes the publisher if no active connections exist.")
@@ -114,7 +114,7 @@ public class PublisherController {
 
         Publisher publisher = publisherRepository.findById(pid).orElseThrow(); // safe due to earlier check
 
-        if (publisher.getBooks().isEmpty()) {
+        if (!publisher.getBooks().isEmpty()) {
             return EndpointService.DeleteEntity(false, publisher, publisherRepository, publisher.getId());
         }
 

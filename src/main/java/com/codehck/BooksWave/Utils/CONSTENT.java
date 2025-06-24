@@ -62,4 +62,6 @@ public class CONSTENT {
             // Other Permissions
             "CAN_UPLOAD_IMAGE",
             "CAN_DELETE_ADMIN_SETUP");
+    public static final String REPORT_PLUGIN_PATH ="./plugins/report";
+    public static final String FEE_PLUGIN_PATH ="./plugins/feeCalculation";
 }

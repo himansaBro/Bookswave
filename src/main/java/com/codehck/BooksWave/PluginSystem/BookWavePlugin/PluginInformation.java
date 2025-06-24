@@ -8,4 +8,5 @@ public interface PluginInformation {
     public Map<String,String> getPackageInfo(); // info about dev,Description, Company, Contacts.
     public Map<String,ReportPluginData> getMetaData(); //Map of all Modules inside. String is the key name of Module.
     public ReportPlugin getPlugin(String pluginID); // return plugin using Key.
+    public void closePlugin();
 }

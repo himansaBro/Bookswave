@@ -1,10 +1,12 @@
 package com.codehck.BooksWave.app;
 
 import com.codehck.BooksWave.DTO.ReqestDTO;
+import com.codehck.BooksWave.DTO.ResponseDTO;
 import com.codehck.BooksWave.Entities.Book;
 import com.codehck.BooksWave.Entities.Borrow;
 import com.codehck.BooksWave.Entities.Member;
 import com.codehck.BooksWave.Entities.Transaction;
+import com.codehck.BooksWave.PluginSystem.Inplim.FeeCalculationLoader;
 import com.codehck.BooksWave.Repositories.BookRepository;
 import com.codehck.BooksWave.Repositories.BorrowRepository;
 import com.codehck.BooksWave.Repositories.MemberRepository;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -102,7 +105,14 @@ public class TransactionService {
     }
 
     private BigDecimal getTotalFee(Integer id) {
-        return BigDecimal.ZERO;
+        Optional<Transaction> transactionOp = transactionRepository.findById(id);
+        if (transactionOp.isEmpty()) throw new IllegalArgumentException("Invalid Transaction id of "+id);
+        ResponseDTO.TransactionDTO dto = ResponseDTO.TransactionDTO.toDTO(transactionOp.get());
+        try {
+            return FeeCalculationLoader.feeCalculator.calculateFee(dto, LocalDateTime.now());
+        }catch (Exception e){
+            throw new IllegalStateException("[Critical Business Error] FEE Calculation Failed, Invalid Transaction State. Exiting to Prevent Business Logic Violations.\n"+dto.toString());
+        }
     }
 
     private int getBorrowedBookCount(int memberID){

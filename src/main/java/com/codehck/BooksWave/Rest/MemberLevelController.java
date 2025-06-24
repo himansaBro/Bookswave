@@ -159,7 +159,7 @@ public class MemberLevelController {
 
         Optional<MemberLevel> memberLevelOpt = memberLevelRepository.findById(mlid);
         if (memberLevelOpt.isEmpty())
-            return ReqestDTO.ApiResponse.ERROR(HttpStatus.NOT_FOUND, "ENTITY_NOT_FOUNd");
+            return ReqestDTO.ApiResponse.ERROR(HttpStatus.NOT_FOUND, "ENTITY_NOT_FOUND");
 
         MemberLevel memberLevel = memberLevelOpt.get();
 
