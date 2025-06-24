@@ -7,12 +7,14 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.*;
 import java.util.List;
 
 @Entity
 @Table(name = "Publisher")
+@EntityListeners(AuditingEntityListener.class)
 public class Publisher {
 
     @Id
@@ -43,16 +45,13 @@ public class Publisher {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CreatedBy")
+    @Column(name = "CreatedBy")
     @CreatedBy
-    private User createdBy;
+    private Integer createdByID;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UpdatedBy")
+    @Column(name = "UpdatedBy")
     @LastModifiedBy
-    private User updatedBy;
-
+    private Integer updatedByID;
     @Column(nullable = false)
     private boolean deleted=false;
 
@@ -60,6 +59,15 @@ public class Publisher {
     @OneToMany(mappedBy = "publisher")
     List<Book> books;
 
+    public Publisher(Integer id, String imageUrl, String name, String contactNo, String email, String notes) {
+        this.id = id;
+        this.imageUrl = imageUrl;
+        this.name = name;
+        this.contactNo = contactNo;
+        this.email = email;
+        this.notes = notes;
+    }
+public Publisher(){}
     public List<Book> getBooks() {
         return books;
     }
@@ -140,19 +148,19 @@ public class Publisher {
         this.updatedAt = updatedAt;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
+    public Integer getCreatedByID() {
+        return createdByID;
     }
 
-    public void setCreatedBy(User createdBy) {
-        this.createdBy = createdBy;
+    public void setCreatedByID(Integer createdByID) {
+        this.createdByID = createdByID;
     }
 
-    public User getUpdatedBy() {
-        return updatedBy;
+    public Integer getUpdatedByID() {
+        return updatedByID;
     }
 
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
+    public void setUpdatedByID(Integer updatedByID) {
+        this.updatedByID = updatedByID;
     }
 }

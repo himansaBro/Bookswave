@@ -2,6 +2,11 @@ package com.codehck.BooksWave.Entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -9,7 +14,8 @@ import java.util.Set;
 
 @Entity
 @Table(name = "Writer")
-public class Writer {
+@EntityListeners(AuditingEntityListener.class)
+public class Writer{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,25 +32,32 @@ public class Writer {
     private String notes;
 
     @Column(name = "CreatedAt", updatable = false)
+    @CreatedDate
     private LocalDateTime createdAt;
 
     @Column(name = "UpdatedAt")
+    @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CreatedBy")
-    private User createdBy;
+    @Column(name = "CreatedBy")
+    @CreatedBy
+    private Integer createdByID;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UpdatedBy")
-    private User updatedBy;
-
+    @Column(name = "UpdatedBy")
+    @LastModifiedBy
+    private Integer updatedByID;
     @ManyToMany(mappedBy = "writers", fetch = FetchType.LAZY)
     private Set<Book> books = new HashSet<>();
     @Column(nullable = false)
     private boolean isDeleted;
 
-
+    public Writer(Integer id, String imagePath, String name, String notes) {
+        this.id = id;
+        this.imagePath = imagePath;
+        this.name = name;
+        this.notes = notes;
+    }
+public Writer(){}
     public boolean isDeleted() {
         return isDeleted;
     }
@@ -101,20 +114,20 @@ public class Writer {
         this.updatedAt = updatedAt;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
+    public Integer getCreatedByID() {
+        return createdByID;
     }
 
-    public void setCreatedBy(User createdBy) {
-        this.createdBy = createdBy;
+    public void setCreatedByID(Integer createdByID) {
+        this.createdByID = createdByID;
     }
 
-    public User getUpdatedBy() {
-        return updatedBy;
+    public Integer getUpdatedByID() {
+        return updatedByID;
     }
 
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
+    public void setUpdatedByID(Integer updatedByID) {
+        this.updatedByID = updatedByID;
     }
 
     public Set<Book> getBooks() {

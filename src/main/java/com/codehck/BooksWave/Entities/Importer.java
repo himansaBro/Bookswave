@@ -1,5 +1,6 @@
 package com.codehck.BooksWave.Entities;
 
+import com.codehck.BooksWave.DTO.BeanHolder;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -7,13 +8,15 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.*;
 import java.util.List;
 
 @Entity
 @Table(name = "Importer")
-public class Importer {
+@EntityListeners(AuditingEntityListener.class)
+public class Importer{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,16 +37,13 @@ public class Importer {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CreatedBy")
+    @Column(name = "CreatedBy")
     @CreatedBy
-    private User createdBy;
+    private Integer createdByID;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UpdatedBy")
+    @Column(name = "UpdatedBy")
     @LastModifiedBy
-    private User updatedBy;
-
+    private Integer updatedByID;
     @Column(nullable = false)
     private boolean deleted=false;
 
@@ -53,6 +53,55 @@ public class Importer {
 
     public List<Book> getBooks() {
         return books;
+    }
+
+    public Importer(Integer id,String name, String notes,boolean deleted) {
+        this.id = id;
+        this.name = name;
+        this.notes = notes;
+        this.deleted = deleted;
+    }
+
+    public Importer(Integer id, String name, String notes, LocalDateTime createdAt, LocalDateTime updatedAt, Integer createdBy, Integer updatedBy, boolean deleted) {
+        this.id = id;
+        this.name = name;
+        this.notes = notes;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.createdByID = createdBy;
+        this.updatedByID = updatedBy;
+        this.deleted = deleted;
+    }
+
+    public Importer() {
+    }
+
+    public Integer getCreatedByID() {
+        return createdByID;
+    }
+
+    public void setCreatedByID(Integer createdByID) {
+        this.createdByID = createdByID;
+    }
+
+    public Integer getUpdatedByID() {
+        return updatedByID;
+    }
+
+    public void setUpdatedByID(Integer updatedByID) {
+        this.updatedByID = updatedByID;
+    }
+
+    public Importer(Integer id) {
+        Importer importer = BeanHolder.instance().importerRepository.findById(id).orElse(new Importer());
+        this.setId(importer.getId());
+        this.setName(importer.getName());
+        this.setNotes(importer.getNotes());
+        this.setCreatedAt(importer.getCreatedAt());
+        this.setUpdatedAt(importer.getUpdatedAt());
+        this.setCreatedByID(importer.getCreatedByID());
+        this.setUpdatedByID(importer.getUpdatedByID());
+        this.setDeleted(importer.isDeleted());
     }
 
     public void setBooks(List<Book> books) {
@@ -107,19 +156,6 @@ public class Importer {
         this.updatedAt = updatedAt;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
-    }
 
-    public void setCreatedBy(User createdBy) {
-        this.createdBy = createdBy;
-    }
 
-    public User getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
-    }
 }

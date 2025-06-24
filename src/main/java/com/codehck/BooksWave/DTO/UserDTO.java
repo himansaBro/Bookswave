@@ -20,6 +20,15 @@ public record UserDTO(
         Integer updatedBy
         ) {
     public static UserDTO toDTO(User user){
-        return new UserDTO(user.getId(), user.getUserLevel().getId(), user.getUsername(), user.getBannedUntil(),user.getSuspendedAt(),user.getLastLogin(),user.getCreatedAt(),user.getUpdatedAt(),user.getCreatedBy().getId(),user.getUpdatedBy().getId());
+        return new UserDTO(user.getId(),
+                user.getUserLevel().getId(),
+                user.getUsername(),
+                user.getBannedUntil(),
+                user.getSuspendedAt(),
+                user.getLastLogin(),
+                user.getCreatedAt(),
+                user.getUpdatedAt(),
+                (user.getCreatedByID()!=null)?user.getCreatedByID():null,
+                (user.getUpdatedByID()!=null)?user.getUpdatedByID():null);
     }
 }

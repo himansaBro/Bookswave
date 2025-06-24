@@ -9,6 +9,7 @@ import com.codehck.BooksWave.Repositories.BookRepository;
 import com.codehck.BooksWave.Repositories.BorrowRepository;
 import com.codehck.BooksWave.Repositories.MemberRepository;
 import com.codehck.BooksWave.Repositories.TransactionRepository;
+import com.codehck.BooksWave.Utils.EndpointService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -68,7 +69,7 @@ public class TransactionService {
         return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(
                 true,
                 "SUCCESS",
-                transaction,
+                EndpointService.convertToDTO(transaction),
                 0,0,1
         ));
     }
@@ -82,7 +83,7 @@ public class TransactionService {
         currentBorrow.setReturnedDate(LocalDate.now());
         borrowRepository.save(currentBorrow);
         borrowRepository.save(newBorrow);
-        return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(true,"SUCCESS",transactionRepository.findById(newBorrow.getTransaction().getId()),0,0,1));
+        return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(true,"SUCCESS",EndpointService.convertToDTO(transactionRepository.findById(newBorrow.getTransaction().getId()).orElse(null)),0,0,1));
     }
     public ResponseEntity<ReqestDTO.ApiResponse<?>> EndTransaction(HttpSession session,Integer trID){
         if (!userService.checkPermission(session,"CAN_END_TRANSACTION",true)) return ReqestDTO.ApiResponse.NO_PERMISSION();
@@ -97,7 +98,7 @@ public class TransactionService {
         transaction.setStatus("ENDED");
         transaction = transactionRepository.save(transaction);
 
-        return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(true,"SUCCESS",transaction,0,0,1));
+        return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(true,"SUCCESS", EndpointService.convertToDTO(transaction),0,0,1));
     }
 
     private BigDecimal getTotalFee(Integer id) {
@@ -108,7 +109,7 @@ public class TransactionService {
         List<Transaction> ActiveTransactions = transactionRepository.findByMember_idAndStatusIgnoreCase(memberID,"active");
         return ActiveTransactions.size();
     }
-    private boolean haveActiveTransactions(int bookID){
+    public boolean haveActiveTransactions(int bookID){
         List<Transaction> transactions = transactionRepository.findByBook_idAndStatusIgnoreCase(bookID,"active");
         return !transactions.isEmpty();
     }

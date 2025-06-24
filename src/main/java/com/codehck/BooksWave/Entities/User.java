@@ -7,6 +7,7 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.*;
@@ -15,7 +16,8 @@ import java.util.Set;
 
 @Entity
 @Table(name = "User")
-public class User {
+@EntityListeners(AuditingEntityListener.class)
+public class User{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -59,15 +61,39 @@ public class User {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CreatedBy")
+    @Column(name = "CreatedBy")
     @CreatedBy
-    private User createdBy;
+    private Integer createdByID;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UpdatedBy")
+    @Column(name = "UpdatedBy")
     @LastModifiedBy
-    private User updatedBy;
+    private Integer updatedByID;
+    public User(Integer id, UserLevel userLevel, String username, String passwordHash, String nonce, String passHint, String recoveryEmail) {
+        this.id = id;
+        this.userLevel = userLevel;
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.nonce = nonce;
+        this.passHint = passHint;
+        this.recoveryEmail = recoveryEmail;
+    }
+public User(){}
+
+    public Integer getCreatedByID() {
+        return createdByID;
+    }
+
+    public void setCreatedByID(Integer createdByID) {
+        this.createdByID = createdByID;
+    }
+
+    public Integer getUpdatedByID() {
+        return updatedByID;
+    }
+
+    public void setUpdatedByID(Integer updatedByID) {
+        this.updatedByID = updatedByID;
+    }
 
     public Integer getId() {
         return id;
@@ -165,19 +191,5 @@ public class User {
         this.updatedAt = updatedAt;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
-    }
 
-    public void setCreatedBy(User createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public User getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
-    }
 }
