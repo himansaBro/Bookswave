@@ -92,7 +92,7 @@ public class UserLevelController {
             return ReqestDTO.ApiResponse.ERROR(HttpStatus.BAD_REQUEST, "INVALID_PERMISSIONS");
 
         UserLevel userLevel = new UserLevel(uid, userLevelRequest.name(), joinedPermissions, userLevelRequest.isAdmin());
-        return EndpointService.PUTEntity(session, userService, userLevelRepository, "CAN_UPDATE_MEMBER", userLevel, uid);
+        return EndpointService.PUTEntity(session, userService, userLevelRepository, "CAN_UPDATE_USER", userLevel, uid);
     }
 
     @Operation(summary = "Delete user level", description = "Soft-deletes the user level if no active connections exist.")
@@ -112,7 +112,7 @@ public class UserLevelController {
 
         Optional<UserLevel> userLevelOpt = userLevelRepository.findById(uid);
         if (userLevelOpt.isEmpty())
-            return ReqestDTO.ApiResponse.ERROR(HttpStatus.NOT_FOUND, "ENTITY_NOT_FOUNd");
+            return ReqestDTO.ApiResponse.ERROR(HttpStatus.NOT_FOUND, "ENTITY_NOT_FOUND");
 
         UserLevel userLevel = userLevelOpt.get();
         if (!userLevel.getUsers().isEmpty()) {

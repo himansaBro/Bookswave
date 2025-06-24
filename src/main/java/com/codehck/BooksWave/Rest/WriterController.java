@@ -108,7 +108,7 @@ public class WriterController {
                 EndpointService.ValidateUntilDelete(session, userService, "CAN_DELETE_WRITER", writerRepository, iid);
 
         if (databus.isPresent()) return databus.getData();
-
+        //used get Error because needed two slots, Returning Writer isn't a error. and databus.getData removes null chances.
         Writer writer = writerRepository.findById(databus.getErr().getId()).get(); // already verified moments ago
 
         if (writer.getBooks().isEmpty()) {

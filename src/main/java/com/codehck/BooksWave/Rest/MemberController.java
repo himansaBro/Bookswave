@@ -101,7 +101,7 @@ public class MemberController {
                 memberRequest.secretaryName(),
                 BeanHolder.instance().memberLevelRepository.findById(memberRequest.memberLevel()).get());
 
-        return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(true,"SUCCESS",convertToDTO(member),0,0,1));
+        return EndpointService.POSTEntity(session,userService,memberRepository,"CAN_ADD_MEMBER",member);
     }
 
     @Operation(summary = "Update existing member", description = "Updates member details if user has permission and entity exists.")
@@ -110,6 +110,7 @@ public class MemberController {
             @ApiResponse(responseCode = "400", description = "Validation failed or member level not found"),
             @ApiResponse(responseCode = "401", description = "No permission / Not logged in"),
             @ApiResponse(responseCode = "404", description = "Member not found"),
+            @ApiResponse(responseCode = "410", description = "Member is deleted")
     })
     @PutMapping("/{mid}")
     public ResponseEntity<ReqestDTO.ApiResponse<?>> updateMember(
@@ -121,7 +122,9 @@ public class MemberController {
             return ReqestDTO.ApiResponse.ERROR(HttpStatus.BAD_REQUEST, "MEMBER_LEVEL_NOT_FOUND");
         if (BeanHolder.instance().memberLevelRepository.findById(memberRequest.memberLevel()).get().isDeleted())
             return ReqestDTO.ApiResponse.ERROR(HttpStatus.GONE, "MEMBER_LEVEL_NOT_FOUND");
-
+        Optional<Member> memberOptional = memberRepository.findById(mid);
+        if (memberOptional.isEmpty()) return ReqestDTO.ApiResponse.ERROR(HttpStatus.NOT_FOUND,"MEMBER_NOT_FOUND");
+        if (memberOptional.get().getLeavedIn()!=null) ReqestDTO.ApiResponse.ERROR(HttpStatus.GONE,"MEMBER_ALREADY_LEAVED");
         Member member = new Member(
                 mid,
                 "members/default.png",
@@ -134,10 +137,7 @@ public class MemberController {
                 BeanHolder.instance().memberLevelRepository.findById(memberRequest.memberLevel()).get());
 
         member.setId(mid);
-        member.setLeavedIn(null);
-        Optional<Member> memOp = memberRepository.findById(mid);
-        if (memOp.isEmpty()) return ReqestDTO.ApiResponse.ERROR(HttpStatus.BAD_REQUEST,"MEMBER_NOT_FOUND");
-        member.setImageUrl(memOp.get().getImageUrl());
+        member.setImageUrl(memberOptional.get().getImageUrl());
         return EndpointService.PUTEntity(session, userService, memberRepository, "CAN_UPDATE_MEMBER", member, mid);
     }
 
@@ -153,8 +153,6 @@ public class MemberController {
     public ResponseEntity<ReqestDTO.ApiResponse<?>> deleteMember(
             HttpSession session,
             @PathVariable @Min(0) @Valid int mid) {
-
-        System.err.println("DELETE api/v1/member/{mid} isn't coded yet.");
 
         if (!userService.checkPermission(session, "CAN_DELETE_MEMBER", true))
             return ReqestDTO.ApiResponse.NO_PERMISSION();

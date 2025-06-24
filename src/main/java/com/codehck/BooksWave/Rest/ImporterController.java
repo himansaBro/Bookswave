@@ -88,7 +88,7 @@ public class ImporterController {
         Importer importer1 = new Importer(iid, importer.name(), importer.notes(), false);
         Optional<Importer> importerOptional = importerRepository.findById(iid);
         if (importerOptional.isEmpty()) return ReqestDTO.ApiResponse.ERROR(HttpStatus.BAD_REQUEST,"IMPORTER_NOT_FOUND");
-        if (importerOptional.get().isDeleted()) ReqestDTO.ApiResponse.ERROR(HttpStatus.GONE,"IMPORTER_WAS_A_DELETED_RECORD");
+        if (importerOptional.get().isDeleted()) return ReqestDTO.ApiResponse.ERROR(HttpStatus.GONE,"IMPORTER_WAS_A_DELETED_RECORD");
         return EndpointService.PUTEntity(session, userService, importerRepository, "CAN_UPDATE_IMPORTER", importer1, iid);
     }
 
