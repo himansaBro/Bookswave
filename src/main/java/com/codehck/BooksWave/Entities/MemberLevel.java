@@ -11,6 +11,7 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.*;
@@ -20,8 +21,8 @@ import java.util.Set;
 
 @Entity
 @Table(name = "MemberLevel")
-@SQLRestriction("deleted = false")
-public class MemberLevel {
+@EntityListeners(AuditingEntityListener.class)
+public class MemberLevel{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,16 +54,13 @@ public class MemberLevel {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CreatedBy")
+    @Column(name = "CreatedBy")
     @CreatedBy
-    private User createdBy;
+    private Integer createdByID;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UpdatedBy")
+    @Column(name = "UpdatedBy")
     @LastModifiedBy
-    private User updatedBy;
-
+    private Integer updatedByID;
     @Column(nullable = false)
     private boolean deleted = false;
 
@@ -70,6 +68,15 @@ public class MemberLevel {
     @OneToMany(mappedBy = "memberLevel")
     private List<Member> members;
 
+    public MemberLevel(Integer id, String name, Integer maxBooks, Integer dueDateCount, Boolean borrowReadOnly, BigDecimal feeForDay) {
+        this.id = id;
+        this.name = name;
+        this.maxBooks = maxBooks;
+        this.dueDateCount = dueDateCount;
+        this.borrowReadOnly = borrowReadOnly;
+        this.feeForDay = feeForDay;
+    }
+public MemberLevel(){}
     public Integer getDueDateCount() {
         return dueDateCount;
     }
@@ -150,19 +157,19 @@ public class MemberLevel {
         this.updatedAt = updatedAt;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
+    public Integer getCreatedByID() {
+        return createdByID;
     }
 
-    public void setCreatedBy(User createdBy) {
-        this.createdBy = createdBy;
+    public void setCreatedByID(Integer createdByID) {
+        this.createdByID = createdByID;
     }
 
-    public User getUpdatedBy() {
-        return updatedBy;
+    public Integer getUpdatedByID() {
+        return updatedByID;
     }
 
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
+    public void setUpdatedByID(Integer updatedByID) {
+        this.updatedByID = updatedByID;
     }
 }

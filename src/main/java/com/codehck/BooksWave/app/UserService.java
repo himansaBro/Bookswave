@@ -63,14 +63,29 @@ public class UserService {
     }
 
     public boolean checkPermission(HttpSession session, String permission, boolean invalidate){
-        return true;
-      /*  Integer userID =(Integer) session.getAttribute("me");
+        Integer userID =(Integer) session.getAttribute("me");
         if (userID==null) if (invalidate) {session.invalidate(); return false;} else {return false;}
         Optional<User> userOp = userRepository.findById(userID);
         if (userOp.isEmpty()) if (invalidate) {session.invalidate(); return false;} else {return false;}
 
         User user = userOp.get();
         String[] permissions = user.getUserLevel().getPermissions().split(",");
-        return Arrays.stream(permissions).toList().contains(permission) || user.getUserLevel().getAdmin();*/
+        return Arrays.stream(permissions).toList().contains(permission) || user.getUserLevel().getAdmin();
+    }
+
+    public String[] SplitPermissions(String permissions) {
+        if (permissions!= null){
+            if (!permissions.contains(",")) return new String[]{permissions};
+            return permissions.split(",");
+        }
+        return new String[0];
+    }
+    public String joinPermissions(String[] permissions){
+        String out = "";
+        for (String perm:permissions){
+            out+= perm+",";
+        }
+        out = out.substring(0,out.length()-1);
+        return out;
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.*;
@@ -15,6 +16,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "Book")
+@EntityListeners(AuditingEntityListener.class)
 public class Book {
 
     @Id
@@ -69,15 +71,13 @@ public class Book {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CreatedBy")
+    @Column(name = "CreatedBy")
     @CreatedBy
-    private User createdBy;
+    private Integer createdByID;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UpdatedBy")
+    @Column(name = "UpdatedBy")
     @LastModifiedBy
-    private User updatedBy;
+    private Integer updatedByID;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -86,6 +86,35 @@ public class Book {
         inverseJoinColumns = @JoinColumn(name = "WriterID")
     )
     private Set<Writer> writers = new HashSet<>();
+//region getters and setters
+    public Book(Integer id, String imagePath, LocalDate addedDay, String category, String title, BigDecimal price, Integer pageCount, Publisher publisher, Year printYear, Importer importer, String notes,Set<Writer> writers) {
+        this.id = id;
+        this.imagePath = imagePath;
+        this.addedDay = addedDay;
+        this.category = category;
+        this.title = title;
+        this.price = price;
+        this.pageCount = pageCount;
+        this.publisher = publisher;
+        this.printYear = printYear;
+        this.importer = importer;
+        this.notes = notes;
+        this.writers=writers;
+    }
+    public Book(String imagePath, LocalDate addedDay, String category, String title, BigDecimal price, Integer pageCount, Publisher publisher, Year printYear, Importer importer, String notes,Set<Writer> writers) {
+        this.imagePath = imagePath;
+        this.addedDay = addedDay;
+        this.category = category;
+        this.title = title;
+        this.price = price;
+        this.pageCount = pageCount;
+        this.publisher = publisher;
+        this.printYear = printYear;
+        this.importer = importer;
+        this.notes = notes;
+        this.writers=writers;
+    }
+public Book(){}
 
     public Integer getId() {
         return id;
@@ -207,21 +236,7 @@ public class Book {
         this.updatedAt = updatedAt;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
-    }
 
-    public void setCreatedBy(User createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public User getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
-    }
 
     public Set<Writer> getWriters() {
         return writers;
@@ -229,5 +244,22 @@ public class Book {
 
     public void setWriters(Set<Writer> writers) {
         this.writers = writers;
+    }
+//endregion
+
+    public Integer getCreatedByID() {
+        return createdByID;
+    }
+
+    public void setCreatedByID(Integer createdByID) {
+        this.createdByID = createdByID;
+    }
+
+    public Integer getUpdatedByID() {
+        return updatedByID;
+    }
+
+    public void setUpdatedByID(Integer updatedByID) {
+        this.updatedByID = updatedByID;
     }
 }

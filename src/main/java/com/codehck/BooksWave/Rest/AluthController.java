@@ -1,15 +1,22 @@
 package com.codehck.BooksWave.Rest;
 
 import com.codehck.BooksWave.DTO.ReqestDTO;
+import com.codehck.BooksWave.DTO.ResponseDTO;
 import com.codehck.BooksWave.DTO.UserDTO;
 import com.codehck.BooksWave.Entities.User;
 import com.codehck.BooksWave.Repositories.UserRepository;
 import com.codehck.BooksWave.Utils.Bus;
 import com.codehck.BooksWave.Utils.CONSTENT;
+import com.codehck.BooksWave.Utils.EndpointService;
+import com.codehck.BooksWave.Utils.PasswordHasher;
 import com.codehck.BooksWave.app.MemberLevelService;
 import com.codehck.BooksWave.app.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +26,8 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 
-@RestController("api/v1/Session")
+@RestController
+@RequestMapping("api/v1/Session")
 public class AluthController {
 
     @Autowired
@@ -28,6 +36,16 @@ public class AluthController {
     private UserService userService;
     @Autowired
     private MemberLevelService memberLevelController;
+
+    @Operation(summary = "Login", description = "Login Endpoint takes 'LoginRequest' as input and Log user in")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Logged in Successfully"),
+            @ApiResponse(responseCode = "429", description = "false Login Attempts > MAX_LOGIN_ATTEMPTS"),
+            @ApiResponse(responseCode = "401", description = "Invalid Username or password"),
+            @ApiResponse(responseCode = "403", description = "Account Banned temporally by Admin"),
+            @ApiResponse(responseCode = "410", description = "Permenetly Suspended Account"),
+            @ApiResponse(responseCode = "500", description = "server internal Error")
+    })
     @PostMapping
     public ResponseEntity<ReqestDTO.ApiResponse<?>> Login(HttpSession session, @RequestBody @Valid ReqestDTO.LoginRequest request){
         /**
@@ -84,6 +102,13 @@ public class AluthController {
         ));
     }
 
+    @Operation(summary = "Get Current User", description = "returns current User")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successful"),
+            @ApiResponse(responseCode = "401", description = "user have not Active Logged in Session"),
+            @ApiResponse(responseCode = "403", description = "Account Banned temporally by Admin"),
+            @ApiResponse(responseCode = "410", description = "User Account not found, this logs out current user")
+    })
     @GetMapping
     public ResponseEntity<ReqestDTO.ApiResponse<?>> me(HttpSession session){
         Integer userID = (Integer) session.getAttribute("me");
@@ -113,9 +138,41 @@ public class AluthController {
         ));
 
     }
+
+    @Operation(summary = "Logs out current User", description = "logs out current user and sends 'redirect:/login' on success")
     @DeleteMapping
     public String logout(HttpSession session){
         session.invalidate();
         return "redirect:/login";
+    }
+    public record accountUpdate(@NotBlank String AluthPass, String username, String password, String passHint, String recoveryEmail){}
+    @Operation(summary = "Update Account Information",description = "this Allow users to update their Account Info. null fields ignore and notNull fields updates in database")
+    @PutMapping
+    public ResponseEntity<ReqestDTO.ApiResponse<?>> Login(HttpSession session, @RequestBody @Valid accountUpdate accountUpdate){
+        Integer userID = (Integer) session.getAttribute("me");
+        Optional<User> userOptional = userRepository.findById(userID);
+        if (userOptional.isEmpty()){logout(session);return ReqestDTO.ApiResponse.ERROR(HttpStatus.UNAUTHORIZED,"Account Not Found");}
+        User user = userOptional.get();
+
+        if (session.getAttribute("attempts")!=null) if ((Integer) session.getAttribute("attempts")>=CONSTENT.MAX_LOGIN_ATTEMPTS) return ReqestDTO.ApiResponse.ERROR(HttpStatus.TOO_MANY_REQUESTS,"TOO_MANY_LOGIN_ATTEMPTS");
+        String hashPass = PasswordHasher.hashPassword(accountUpdate.AluthPass,user.getNonce());
+        if (!hashPass.equals(user.getPasswordHash())){
+            session.setAttribute("attempts",((session.getAttribute("attempts")!=null)?(Integer) session.getAttribute("attempts"):0)+1);
+            return ReqestDTO.ApiResponse.ERROR(HttpStatus.UNAUTHORIZED,"Wrong Password");}
+
+        if (accountUpdate.password!=null) if (!accountUpdate.password.isBlank())
+            if (accountUpdate.password.length()<8) return ReqestDTO.ApiResponse.ERROR(HttpStatus.BAD_REQUEST,"Password Must contain 8 digits");
+
+        if (accountUpdate.username!=null) if (!accountUpdate.username.isBlank()) user.setUsername(accountUpdate.username);
+        if (accountUpdate.password!=null) if (!accountUpdate.password.isBlank()){
+            String nonce = PasswordHasher.generateNonce();
+            String passHash = PasswordHasher.hashPassword(accountUpdate.password,nonce);
+            user.setPasswordHash(passHash);
+            user.setNonce(nonce);
+        }
+        if (accountUpdate.passHint()!=null) if (!accountUpdate.passHint().isBlank()) user.setPassHint(accountUpdate.passHint);
+        if (accountUpdate.recoveryEmail!=null) if (!accountUpdate.recoveryEmail.contains("@")) user.setRecoveryEmail(accountUpdate.recoveryEmail);
+        userRepository.save(user);
+        return ResponseEntity.ok(new ReqestDTO.ApiResponse<>(true,"SUCCESS", ResponseDTO.UserDTO.toPrivateDTO(user),0,0,1));
     }
 }
