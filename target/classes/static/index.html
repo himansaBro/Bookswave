@@ -1,10 +1,229 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>BooksWave Library Management System</title>
+  <meta charset="UTF-8" />
+  <title>Admin Dashboard</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    .hidden { display: none; }
+    input, textarea, select, button { margin-bottom: 10px; display: block; width: 100%; max-width: 300px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; }
+  </style>
 </head>
 <body>
-<h1>HI This is dashboard. From Static file</h1>
+
+<!-- Login Section -->
+<section id="login-section">
+  <h2>Login</h2>
+  <input type="text" id="username" placeholder="Username" />
+  <input type="password" id="password" placeholder="Password" />
+  <button id="login-btn">Login</button>
+  <p id="login-message" style="color:red;"></p>
+</section>
+
+<!-- Dashboard Section -->
+<section id="dashboard" class="hidden">
+  <h2>Welcome, <span id="user-name"></span> | <button id="logout-btn">Logout</button></h2>
+
+  <label for="entity-type">Select Entity:</label>
+  <select id="entity-type">
+    <option value="">-- Select --</option>
+    <option value="writer">Writers</option>
+    <option value="publisher">Publishers</option>
+    <option value="book">Books</option>
+  </select>
+
+  <!-- Table Section -->
+  <div id="table-section" class="hidden">
+    <h3 id="table-title">List</h3>
+    <table id="entity-table">
+      <thead><tr><th>ID</th><th>Name</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button id="add-new-btn">Add New</button>
+  </div>
+
+  <!-- Form Section -->
+  <div id="form-section" class="hidden">
+    <h3 id="form-title">Add New</h3>
+    <form id="entity-form">
+      <input type="hidden" id="entity-id" />
+      <label>Name <input type="text" id="name" required /></label>
+      <label>Notes <textarea id="notes"></textarea></label>
+      <label>Image Path <input type="text" id="imagePath" /></label>
+      <button type="submit">Save</button>
+      <button type="button" id="cancel-btn">Cancel</button>
+    </form>
+  </div>
+</section>
+
+<script type="module">
+  import ApiCliant from './js/api/ApiCliant.js';
+  import EntityModels from './js/models/EntityModels.js';
+
+  const entityTypeMap = {
+    writer: {
+      name: 'Writer',
+      endpoint: '/writer',
+      model: EntityModels.Writer,
+      fields: ['id', 'name', 'notes', 'imagePath']
+    },
+    publisher: {
+      name: 'Publisher',
+      endpoint: '/publisher',
+      model: EntityModels.Publisher,
+      fields: ['id', 'name', 'notes', 'imageUrl']
+    },
+    book: {
+      name: 'Book',
+      endpoint: '/book',
+      model: EntityModels.Book,
+      fields: ['id', 'title', 'category', 'price', 'pageCount']
+    }
+  };
+
+  let currentEntityType = null;
+
+  // DOM Elements
+  const sections = {
+    login: document.getElementById('login-section'),
+    dashboard: document.getElementById('dashboard'),
+    table: document.getElementById('table-section'),
+    form: document.getElementById('form-section')
+  };
+
+  const elements = {
+    username: document.getElementById('user-name'),
+    entityType: document.getElementById('entity-type'),
+    tableTitle: document.getElementById('table-title'),
+    formTitle: document.getElementById('form-title'),
+    tableBody: document.querySelector('#entity-table tbody'),
+    loginMessage: document.getElementById('login-message')
+  };
+
+  // Event Listeners
+  document.getElementById('login-btn').addEventListener('click', handleLogin);
+  document.getElementById('logout-btn').addEventListener('click', handleLogout);
+  document.getElementById('entity-type').addEventListener('change', loadEntities);
+  document.getElementById('add-new-btn').addEventListener('click', showForm);
+  document.getElementById('cancel-btn').addEventListener('click', hideForm);
+  document.getElementById('entity-form').addEventListener('submit', saveEntity);
+
+  async function handleLogin() {
+    const user = document.getElementById('username').value;
+    const pass = document.getElementById('password').value;
+
+    try {
+      const response = await ApiCliant.login({ userName: user, password: pass });
+      if (response && response.success) {
+        elements.username.textContent = response.data.username;
+        showSection('dashboard');
+      } else {
+        elements.loginMessage.textContent = 'Invalid credentials.';
+      }
+    } catch (err) {
+      elements.loginMessage.textContent = err.message;
+    }
+  }
+
+  function handleLogout() {
+    ApiCliant.logout();
+    showSection('login');
+  }
+
+  function showSection(name) {
+    Object.values(sections).forEach(sec => sec.classList.add('hidden'));
+    sections[name]?.classList.remove('hidden');
+  }
+
+  async function loadEntities() {
+    const type = elements.entityType.value;
+    if (!type || !entityTypeMap[type]) return;
+
+    currentEntityType = entityTypeMap[type];
+    elements.tableTitle.textContent = `${currentEntityType.name}s`;
+    elements.formTitle.textContent = `Add New ${currentEntityType.name}`;
+
+    try {
+      const data = await ApiCliant.get(currentEntityType.endpoint);
+      renderTable(data);
+    } catch (err) {
+      alert(`Failed to load ${type}: ${err.message}`);
+    }
+  }
+
+  function renderTable(entities) {
+    elements.tableBody.innerHTML = '';
+
+    entities.forEach(entity => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${entity.id}</td>
+        <td>${entity.name || entity.title || ''}</td>
+        <td>
+          <button onclick='editEntity(${JSON.stringify(entity)})'>Edit</button>
+          <button onclick='deleteEntity(${entity.id})'>Delete</button>
+        </td>
+      `;
+      elements.tableBody.appendChild(tr);
+    });
+
+    showSection('table');
+  }
+
+  window.editEntity = function(entity) {
+    Object.keys(entity).forEach(key => {
+      const el = document.getElementById(key);
+      if (el) el.value = entity[key];
+    });
+    showSection('form');
+  };
+
+  window.deleteEntity = async function(id) {
+    if (!confirm('Are you sure?')) return;
+
+    try {
+      await ApiCliant.delete(`${currentEntityType.endpoint}/${id}`);
+      loadEntities();
+    } catch (err) {
+      alert(`Failed to delete: ${err.message}`);
+    }
+  };
+
+  function showForm() {
+    document.getElementById('entity-form').reset();
+    document.getElementById('entity-id').value = '';
+    showSection('form');
+  }
+
+  function hideForm() {
+    showSection('table');
+  }
+
+  async function saveEntity(e) {
+    e.preventDefault();
+
+    const id = parseInt(document.getElementById('entity-id').value);
+    const body = {};
+    currentEntityType.fields.forEach(field => {
+      const el = document.getElementById(field);
+      if (el?.value) body[field] = el.value;
+    });
+
+    try {
+      if (id) {
+        await ApiCliant.put(`${currentEntityType.endpoint}/${id}`, body);
+      } else {
+        await ApiCliant.post(currentEntityType.endpoint, body);
+      }
+
+      hideForm();
+      loadEntities();
+    } catch (err) {
+      alert(`Error saving: ${err.message}`);
+    }
+  }
+</script>
 </body>
 </html>
